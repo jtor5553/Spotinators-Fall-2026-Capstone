@@ -23,17 +23,21 @@ if [ "$ready" -ne 1 ]; then
   exit 1
 fi
 
+# Skip the desktop keyring. Automatic login leaves it locked, so Chromium
+# would ask for a password on every start.
+BROWSER_ARGS=(--password-store=basic --new-window "$URL")
+
 if command -v flatpak >/dev/null 2>&1 && flatpak info org.chromium.Chromium >/dev/null 2>&1; then
-  exec flatpak run org.chromium.Chromium --new-window "$URL"
+  exec flatpak run org.chromium.Chromium "${BROWSER_ARGS[@]}"
 fi
 if command -v chromium-browser >/dev/null 2>&1; then
-  exec chromium-browser --new-window "$URL"
+  exec chromium-browser "${BROWSER_ARGS[@]}"
 fi
 if command -v chromium >/dev/null 2>&1; then
-  exec chromium --new-window "$URL"
+  exec chromium "${BROWSER_ARGS[@]}"
 fi
 if command -v google-chrome >/dev/null 2>&1; then
-  exec google-chrome --new-window "$URL"
+  exec google-chrome "${BROWSER_ARGS[@]}"
 fi
 
 exec xdg-open "$URL"

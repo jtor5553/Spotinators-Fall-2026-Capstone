@@ -248,14 +248,20 @@ Connecting registers this program as Spot's software E-stop endpoint and allows 
 
 After Stop, or after the controller disconnects, press **Resume**. Driving enables again automatically. Use **Pause driving** to disarm sticks without a full Stop.
 
-## 8. Cone motor
+## 8. Cone motor and catch servo
 
-The trailer uses one motor on channel 1 of a Cytron MDD10A (same wiring as `Desktop/TestingMotors`). Channel 2 is unused.
+The trailer uses one motor on channel 1 of a Cytron MDD10A (same wiring as `Desktop/TestingMotors`). Channel 2 is unused. A PCA9685 on the 40-pin header drives the stack-catch servo.
 
 | Signal | BOARD pin | Notes |
 | --- | --- | --- |
 | DIR | 13 | gpiod line 122 |
 | PWM | 32 | Hardware PWM7 (`32e0000.pwm`), not software GPIO PWM |
+| PCA9685 VCC | 1 | 3.3 V logic only |
+| PCA9685 SDA | 3 | I2C bus 7 |
+| PCA9685 SCL | 5 | I2C bus 7 |
+| PCA9685 GND | 6 | Common with servo supply GND |
+
+The servo motor needs its own 5–6 V on the PCA9685 **V+** terminal. Jetson pin 1 cannot power the servo.
 
 `config/config.yaml` ships with:
 
@@ -267,9 +273,19 @@ dispenser:
   pwm_pin: 32
   dir_line: 122
   motor_pwm_hz: 20000
+  drop_duration_sec: 1.5
+  servo:
+    enabled: true
+    bus: 7
+    address: 0x40
+    channel: 0
+    hold_pulse_us: 1500
+    release_pulse_us: 1100
+    release_lead_sec: 0.15
+    catch_delay_sec: 0.45
 ```
 
-Mock mode on the connect page mocks Spot only. With these pins set, **Hold to drop cone** drives the physical motor.
+**Hold to drop cone** opens the catch servo, spins the Cytron gear, then snaps the servo closed to catch the remaining stack. Tune `release_pulse_us` / `hold_pulse_us` and the two timing fields if the stack misses or double-feeds.
 
 Create the virtual environment with system packages so `gpiod` imports:
 
@@ -366,7 +382,7 @@ From `spot_cone_controller`, run:
 sudo bash scripts/install_boot.sh
 ```
 
-That installs `deploy/spot-cone-controller.service` with this user and this folder, enables it for every boot, and opens http://127.0.0.1:8000 in Chromium when the desktop logs in. Automatic login is already set for this Jetson, so the page comes up after a restart with nobody at the keyboard.
+That installs `deploy/spot-cone-controller.service` with this user and this folder, enables it for every boot, and opens http://127.0.0.1:8000 in Chromium when the desktop logs in. Automatic login is already set for this Jetson, so the page comes up after a restart with nobody at the keyboard. It also runs the Tailscale + Remote Desktop helper from [Remote desktop over Tailscale](#13-remote-desktop-over-tailscale).
 
 The service waits for Bluetooth, runs the virtualenv Python, and adds the `input`, `bluetooth`, and `gpio` groups. It reads the real gamepad on every start. Mock Spot is only selected from the connect-page checkbox. If an IP, username, and password were remembered, a start connects to the real robot, takes the lease, stands, and enables driving. Use **Pause driving** to disarm sticks.
 
@@ -436,6 +452,63 @@ journalctl --user -u spot-cone-controller.service -n 50 --no-pager
 ```
 
 The usual causes are a username or path that was not replaced, a virtual environment that was created in a different folder, or a user who is not in the `input` group.
+
+## 13. Remote desktop over Tailscale
+
+Use this when nobody is at the trailer keyboard and you want the Jetson desktop (controller page + cameras) from a phone or laptop.
+
+### What already runs on this Jetson
+
+| Piece | Boot behavior |
+| --- | --- |
+| Tailscale (`tailscaled`) | System service, enabled. Reconnects as `asl-lab-desktop`. |
+| Automatic login | `asl_lab` signs into GNOME without a password prompt. |
+| GNOME Remote Desktop | User service, RDP on port **3389**, mirrors the primary screen. |
+| Controller + Chromium | Service + autostart open the operator page after login. |
+
+Current Tailscale address (confirm after reboot):
+
+```bash
+tailscale ip -4
+# example: 100.115.173.68
+```
+
+### One-time setup
+
+From `spot_cone_controller`:
+
+```bash
+bash scripts/setup_remote_access.sh
+```
+
+If RDP ever rejects logins with “username is not set”, create credentials once (pick your own values; these are the Remote Desktop login, not the Linux password):
+
+```bash
+grdctl rdp set-credentials spot 'choose-a-strong-pass'
+grdctl rdp enable
+```
+
+`install_boot.sh` also installs an autostart entry that waits for Tailscale after login and keeps RDP enabled.
+
+### Connect from another device
+
+1. Install Tailscale on the phone/laptop and sign in as the same account (`aslspotinator@…`).
+2. Confirm `asl-lab-desktop` is online in the Tailscale app.
+3. Open a Remote Desktop client and connect to the Jetson Tailscale IP, port **3389**.
+4. Sign in with the GNOME Remote Desktop username/password from the step above.
+
+Optional: open only the operator page in a browser at `http://<tailscale-ip>:8000` without full desktop sharing.
+
+### Checks
+
+```bash
+systemctl is-active tailscaled
+systemctl --user is-active gnome-remote-desktop
+ss -lnt | grep 3389
+cat "${XDG_RUNTIME_DIR}/spot-cone/remote-access.txt"
+```
+
+After a reboot you should see a notification “Remote desktop ready” with the Tailscale IP once the desktop is up.
 
 ## Order for a supervised test
 

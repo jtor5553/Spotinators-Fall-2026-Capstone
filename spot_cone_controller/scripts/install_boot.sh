@@ -64,6 +64,15 @@ if [ -d "$RUNTIME" ]; then
     XDG_RUNTIME_DIR="$RUNTIME" \
     systemctl --user disable --now spot-cone-controller.service || true
 fi
+
+# Tailscale + GNOME Remote Desktop so a phone/laptop can RDP after reboot.
+if [ -x "$APP_DIR/scripts/setup_remote_access.sh" ]; then
+  sudo -u "$REAL_USER" \
+    XDG_RUNTIME_DIR="$RUNTIME" \
+    DBUS_SESSION_BUS_ADDRESS="unix:path=${RUNTIME}/bus" \
+    bash "$APP_DIR/scripts/setup_remote_access.sh" || true
+fi
+
 if [ -d "$RUNTIME" ]; then
   DISPLAY_VALUE=":0"
   XAUTHORITY_VALUE=""

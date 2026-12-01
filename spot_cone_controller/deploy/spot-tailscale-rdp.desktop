@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Spot Tailscale Remote Desktop
+Comment=Wait for Tailscale and keep GNOME Remote Desktop enabled after login
+Exec=REPLACE_WITH_APP_DIR/scripts/ensure_remote_access.sh
+Terminal=false
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=5

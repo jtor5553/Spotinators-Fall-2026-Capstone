@@ -31,7 +31,8 @@ movement:
 dispenser:
   enabled: false
   mock: true
-  cone_capacity: 4
+  # Positive count, or 0/null for unlimited drops.
+  cone_capacity: 0
   motor_driver: "cytron_mdd10a"
   dir_pin: null
   pwm_pin: null
@@ -39,12 +40,28 @@ dispenser:
   motor_duty_percent: 60
   motor_pwm_hz: 20000
   motor_timeout_sec: 3.0
+  # Gear spin length for one cone. Servo catch timing is under servo: below.
   drop_duration_sec: 1.5
   reverse_duration_sec: 0.5
   home_duration_sec: 1.5
   limit_switches_enabled: false
   home_switch_pin: null
   end_switch_pin: null
+  # PCA9685 catch finger on Jetson header I2C (pins 3/5 = bus 7). Servo needs its own V+.
+  servo:
+    enabled: false
+    bus: 7
+    address: 0x40
+    channel: 0
+    freq_hz: 50
+    # ~130° resting pose (500 µs=0°, 2500 µs=180° → 1944 µs).
+    hold_pulse_us: 1944
+    # ~180° tip/dispense pose.
+    release_pulse_us: 2500
+    # Open the catch finger this long before the Cytron gear starts.
+    release_lead_sec: 0.2
+    # Snap back to hold (catch the remaining stack) this long after drop starts.
+    catch_delay_sec: 0.8
 
 camera:
   width: 640

@@ -23,6 +23,7 @@ def run_scenario(verbose=False):
     config["controller"]["mock"] = True
     config["dispenser"]["enabled"] = True
     config["dispenser"]["mock"] = True
+    config["dispenser"]["cone_capacity"] = 4
     config["logging"]["to_console"] = False
     config["logging"]["directory"] = tempfile.mkdtemp(prefix="spot-cone-")
     config["_paths"]["operator"] = config["logging"]["directory"] + "/operator.yaml"

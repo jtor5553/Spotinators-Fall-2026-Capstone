@@ -130,6 +130,12 @@ class AppController:
                     self.dispenser.motor.shutdown()
                 except Exception:
                     self._log_exception("motor shutdown failed")
+            servo = getattr(self.dispenser, "servo", None)
+            if servo is not None and hasattr(servo, "shutdown"):
+                try:
+                    servo.shutdown()
+                except Exception:
+                    self._log_exception("servo shutdown failed")
             self.events.add("SYSTEM SHUTDOWN")
         self._join_camera_capture()
         if self._loop_thread and self._loop_thread.is_alive():
@@ -929,11 +935,24 @@ class AppController:
                 motor.shutdown()
             except Exception:
                 self._log_exception("motor shutdown during rebuild failed")
+        servo = getattr(self.dispenser, "servo", None)
+        if servo is not None and hasattr(servo, "shutdown"):
+            try:
+                servo.shutdown()
+            except Exception:
+                self._log_exception("servo shutdown during rebuild failed")
         cones = self.dispenser.cones_remaining
+        was_unlimited = bool(getattr(self.dispenser, "unlimited", False))
         self.dispenser = build_dispenser(self.config, verbose=self.verbose)
         self.dispenser.initialize()
-        if 0 <= cones <= self.dispenser.capacity:
-            self.dispenser.cones_remaining = cones
+        if self.dispenser.unlimited:
+            self.dispenser.cones_remaining = None
+        elif (
+            not was_unlimited
+            and cones is not None
+            and 0 <= int(cones) <= self.dispenser.capacity
+        ):
+            self.dispenser.cones_remaining = int(cones)
         self.watchdog = Watchdog(self.config, self.spot.stop, self.dispenser.motor)
 
     def _build_spot(self):

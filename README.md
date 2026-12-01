@@ -9,7 +9,7 @@ The page title is **Spot Cone Placement System**. Practice it on a Windows PC fi
 Pick the computer you are sitting at.
 
 - **[Windows setup](WINDOWS_SETUP.md).** Practice the page, and drive with a PG-9083S gamepad. Spot and the motor stay mocked.
-- **[Jetson setup](JETSON_SETUP.md).** Set up the Orin Nano on the trailer: the Unitree R3-1 remote, Spot, the cone motor, the Spot tablet over Spot's Wi-Fi, and starting at boot.
+- **[Jetson setup](JETSON_SETUP.md).** Set up the Orin Nano on the trailer: the Unitree R3-1 remote, Spot, the cone motor, the Spot tablet over Spot's Wi-Fi, starting at boot, and remote desktop over Tailscale.
 - **[Unitree R3 Bluetooth](UNITREE_R3_BLUETOOTH.md).** Pairing, RFCOMM, and R3-1 stick/button layout for the Jetson.
 
 Read the safety rules below before either computer is connected to the real robot.

@@ -853,20 +853,33 @@ input[type="password"]:focus {
   font-weight: 800;
 }
 
+.dispenser-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
 #drop-cone {
-  width: 100%;
-  min-height: 85px;
-  flex-grow: 1;
-  margin: 0;
-  font-size: 15px;
+  width: 88px;
+  height: 88px;
+  min-width: 88px;
+  min-height: 88px;
+  max-width: 88px;
+  margin: 8px auto 0;
+  padding: 0;
+  flex-grow: 0;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  border-radius: 0;
+  border-radius: 50%;
   box-shadow: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  line-height: 1.1;
+  text-align: center;
 }
 
 #drop-cone:hover:not(:disabled) {
@@ -874,7 +887,7 @@ input[type="password"]:focus {
 }
 
 #drop-cone:active:not(:disabled) {
-  transform: none;
+  transform: scale(0.96);
 }
 
 #drop-progress {
@@ -1212,9 +1225,13 @@ button:active:not(:disabled) {
   }
 
   #drop-cone {
-    min-height: 75px;
-    font-size: 14px;
-    margin: 0;
+    width: 76px;
+    height: 76px;
+    min-width: 76px;
+    min-height: 76px;
+    max-width: 76px;
+    font-size: 12px;
+    margin: 6px auto 0;
   }
 
   .commands {
