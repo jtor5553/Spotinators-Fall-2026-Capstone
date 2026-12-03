@@ -1,3 +1,4 @@
 -r requirements.txt
 evdev
 gpiod
+smbus2

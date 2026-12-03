@@ -147,14 +147,17 @@ def test_mock_connect_enables_mock_dispenser_without_pins(tmp_path):
 def test_mock_connect_uses_real_motor_when_pins_set(tmp_path, monkeypatch):
     from dispenser.dispenser import build_dispenser
     from dispenser.motor_driver import CytronMDD10A
+    from dispenser.pca9685_servo import PCA9685Servo
 
     monkeypatch.setattr(CytronMDD10A, "initialize", lambda self: None)
+    monkeypatch.setattr(PCA9685Servo, "initialize", lambda self: setattr(self, "position", "hold"))
 
     app = make_controller(tmp_path, dispenser_enabled=False)
     app.config["dispenser"]["mock"] = True
     app.config["dispenser"]["dir_pin"] = 13
     app.config["dispenser"]["pwm_pin"] = 32
     app.config["dispenser"]["dir_line"] = 122
+    app.config["dispenser"]["servo"] = {"enabled": True, "bus": 7, "address": 0x40, "channel": 0}
     app._dispenser_baseline_enabled = False
     app._dispenser_baseline_mock = True
     app.dispenser = build_dispenser(app.config, verbose=False)
@@ -164,6 +167,7 @@ def test_mock_connect_uses_real_motor_when_pins_set(tmp_path, monkeypatch):
     assert app.config["dispenser"]["mock"] is False
     assert app.config["dispenser"]["enabled"] is True
     assert isinstance(app.dispenser.motor, CytronMDD10A)
+    assert isinstance(app.dispenser.servo, PCA9685Servo)
     assert app.dispenser.motor.dir_pin == 13
     assert app.dispenser.motor.pwm_pin == 32
     assert app.dispenser.state.value == "READY"

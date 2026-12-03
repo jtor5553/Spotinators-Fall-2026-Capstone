@@ -57,12 +57,13 @@
     byId("estop-banner").classList.toggle("hidden", !status.estop_active);
     byId("warning-banner").classList.toggle("hidden", !status.warning);
     byId("warning-banner").textContent = status.warning || "";
-    renderSpot(status);
-    renderPad(status);
-    renderDispenser(status);
-    renderCommands(status);
-    renderCameras(status);
-    renderLog(status);
+    // Keep cameras refreshing even if another panel throws.
+    try { renderSpot(status); } catch (err) {}
+    try { renderPad(status); } catch (err) {}
+    try { renderDispenser(status); } catch (err) {}
+    try { renderCommands(status); } catch (err) {}
+    try { renderCameras(status); } catch (err) {}
+    try { renderLog(status); } catch (err) {}
   }
 
   function fillSaved(status) {
@@ -134,8 +135,6 @@
   function renderDispenser(status) {
     var dispenser = status.dispenser;
     byId("dispenser-state").textContent = dispenser.state;
-    byId("cone-count").textContent = dispenser.cones_remaining;
-    byId("cone-reset").textContent = "Reset to " + dispenser.capacity;
     var progress = Math.round((status.drop_hold_progress || 0) * 100);
     byId("drop-progress").textContent = progress ? "Hold progress " + progress + "%" : "";
     setDot("cone-dot", dispenser.state === "READY", dispenser.state === "FAULT" || dispenser.state === "DISABLED");
@@ -148,9 +147,6 @@
     byId("sit-button").disabled = !commands.sit;
     byId("resume-button").disabled = !commands.resume;
     byId("drop-cone").disabled = !commands.drop;
-    byId("cone-minus").disabled = !commands.adjust_cones;
-    byId("cone-plus").disabled = !commands.adjust_cones;
-    byId("cone-reset").disabled = !commands.adjust_cones;
     byId("reset-estop").classList.toggle("hidden", !commands.reset_estop);
     byId("resume-button").classList.toggle("hidden", !commands.resume);
     if (commands.pause) {
@@ -304,26 +300,59 @@
 
   function bindHold(id) {
     var button = byId(id);
+    if (!button) {
+      return;
+    }
+    var dropArmed = false;
+    function note(message) {
+      if (message) {
+        byId("message-line").textContent = message;
+      }
+    }
     function send(pressed) {
       fetch("/api/cone/hold", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pressed: pressed })
+      }).then(function (response) { return response.json(); }).then(function (payload) {
+        if (!payload) {
+          return;
+        }
+        if (payload.message && payload.message !== "hold updated") {
+          note(payload.message);
+        }
+        if (pressed && payload.ok && payload.message && payload.message.indexOf("Cone") === 0) {
+          dropArmed = false;
+        }
       }).catch(function () { });
     }
     function start(event) {
       event.preventDefault();
+      dropArmed = true;
+      if (typeof button.setPointerCapture === "function") {
+        try { button.setPointerCapture(event.pointerId); } catch (err) {}
+      }
       send(true);
-      holdTimer = setInterval(function () { send(true); }, 100);
+      if (holdTimer) {
+        clearInterval(holdTimer);
+      }
+      holdTimer = setInterval(function () { send(true); }, 50);
     }
-    function end() {
-      clearInterval(holdTimer);
+    function end(event) {
+      if (holdTimer) {
+        clearInterval(holdTimer);
+        holdTimer = null;
+      }
+      if (event && typeof button.releasePointerCapture === "function" && button.hasPointerCapture(event.pointerId)) {
+        try { button.releasePointerCapture(event.pointerId); } catch (err) {}
+      }
       send(false);
+      dropArmed = false;
     }
     button.addEventListener("pointerdown", start);
     button.addEventListener("pointerup", end);
-    button.addEventListener("pointerleave", end);
     button.addEventListener("pointercancel", end);
+    button.addEventListener("lostpointercapture", end);
     button.addEventListener("contextmenu", function (event) { event.preventDefault(); });
   }
 
@@ -377,11 +406,6 @@
     }
     post("/api/signout");
   });
-  byId("cone-minus").addEventListener("click", function () { post("/api/cone/adjust", { delta: -1 }); });
-  byId("cone-plus").addEventListener("click", function () { post("/api/cone/adjust", { delta: 1 }); });
-  byId("cone-reset").addEventListener("click", function () { post("/api/cone/reset"); });
-  byId("cone-reverse").addEventListener("click", function () { post("/api/cone/reverse"); });
-  byId("cone-home").addEventListener("click", function () { post("/api/cone/home"); });
   byId("bluetooth-button").addEventListener("click", function () {
     fetch("/api/bluetooth").then(function (response) { return response.json(); }).then(function (payload) {
       var lines = [payload.message || ""];

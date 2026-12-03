@@ -19,7 +19,8 @@ controller:
 dispenser:
   enabled: true
   mock: false
-  cone_capacity: 4
+  # 0 / null = unlimited drops (no 4-cone stop).
+  cone_capacity: 0
   motor_driver: "cytron_mdd10a"
   # Orin Nano wiring from TestingMotors: DIR pin 13 (line 122), PWM pin 32.
   dir_pin: 13
@@ -27,6 +28,23 @@ dispenser:
   dir_line: 122
   motor_duty_percent: 60
   motor_pwm_hz: 20000
+  drop_duration_sec: 1.5
+  motor_timeout_sec: 3.0
+  # PCA9685 on header I2C pins 3/5. Servo V+ must be powered separately.
+  servo:
+    enabled: true
+    bus: 7
+    address: 0x40
+    channel: 0
+    freq_hz: 50
+    # ~130° resting pose (500 µs=0°, 2500 µs=180° → 1944 µs).
+    hold_pulse_us: 1944
+    # ~180° tip/dispense pose, then return to hold.
+    release_pulse_us: 2500
+    # Start gear with the servo so both move during the drop.
+    release_lead_sec: 0.0
+    # After the gear stops, wait this long before returning the servo to hold.
+    hold_after_motor_sec: 0.1
 
 camera:
   width: 640

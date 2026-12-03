@@ -130,6 +130,12 @@ class AppController:
                     self.dispenser.motor.shutdown()
                 except Exception:
                     self._log_exception("motor shutdown failed")
+            servo = getattr(self.dispenser, "servo", None)
+            if servo is not None and hasattr(servo, "shutdown"):
+                try:
+                    servo.shutdown()
+                except Exception:
+                    self._log_exception("servo shutdown failed")
             self.events.add("SYSTEM SHUTDOWN")
         self._join_camera_capture()
         if self._loop_thread and self._loop_thread.is_alive():
@@ -333,10 +339,19 @@ class AppController:
             return True, "Home cycle started."
 
     def set_gui_drop_hold(self, pressed, now=None):
+        """Update GUI hold state and fire a drop as soon as the hold is met.
+
+        Tablet hold pings are processed here so drops do not wait on the control
+        loop, which can stall briefly on Spot SDK / camera work.
+        """
         now = time.monotonic() if now is None else now
         with self._lock:
-            self._gui_hold = bool(pressed)
+            pressed = bool(pressed)
+            self._gui_hold = pressed
             self._gui_hold_at = now
+            if self._gui_drop.update(pressed, now, verbose=False, label="DROP"):
+                return self._request_drop_locked()
+            return True, "hold updated"
 
     def select_camera(self, name):
         with self._lock:
@@ -419,7 +434,7 @@ class AppController:
         self._apply_motion(pad, now)
         self._update_drop_holds(pad, now)
         result = self.dispenser.poll(now)
-        if result == "complete" and self.dispenser.cones_remaining >= 0:
+        if result == "complete":
             self.events.add("CONE DROP COMPLETE")
         elif result == "timeout":
             self._motor_fault()
@@ -554,11 +569,9 @@ class AppController:
         self.last_error = ""
 
     def _update_drop_holds(self, pad, now):
-        gui_pressed = self._gui_hold and (now - self._gui_hold_at) <= 0.3
+        # GUI drops are fired in set_gui_drop_hold(); only the gamepad is handled here.
         pad_pressed = bool(pad["connected"] and pad["buttons"]["x"])
-        pad_fire = self._pad_drop.update(pad_pressed, now, verbose=self.verbose, label="X")
-        gui_fire = self._gui_drop.update(gui_pressed, now, verbose=False, label="DROP")
-        if pad_fire or gui_fire:
+        if self._pad_drop.update(pad_pressed, now, verbose=self.verbose, label="X"):
             self._request_drop_locked()
 
     def _request_drop_locked(self):
@@ -929,11 +942,24 @@ class AppController:
                 motor.shutdown()
             except Exception:
                 self._log_exception("motor shutdown during rebuild failed")
+        servo = getattr(self.dispenser, "servo", None)
+        if servo is not None and hasattr(servo, "shutdown"):
+            try:
+                servo.shutdown()
+            except Exception:
+                self._log_exception("servo shutdown during rebuild failed")
         cones = self.dispenser.cones_remaining
+        was_unlimited = bool(getattr(self.dispenser, "unlimited", False))
         self.dispenser = build_dispenser(self.config, verbose=self.verbose)
         self.dispenser.initialize()
-        if 0 <= cones <= self.dispenser.capacity:
-            self.dispenser.cones_remaining = cones
+        if self.dispenser.unlimited:
+            self.dispenser.cones_remaining = None
+        elif (
+            not was_unlimited
+            and cones is not None
+            and 0 <= int(cones) <= self.dispenser.capacity
+        ):
+            self.dispenser.cones_remaining = int(cones)
         self.watchdog = Watchdog(self.config, self.spot.stop, self.dispenser.motor)
 
     def _build_spot(self):

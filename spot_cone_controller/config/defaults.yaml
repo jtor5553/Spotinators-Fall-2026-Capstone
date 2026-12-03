@@ -15,7 +15,7 @@ controller:
   deadman_trigger: "R2"
   deadzone: 0.12
   r2_threshold: 0.2
-  cone_hold_sec: 0.5
+  cone_hold_sec: 0.25
   # Unitree R3-1 (RFCOMM). Used when type is unitree_r3. UNITREE_MAC env overrides mac.
   mac: "98:DA:10:03:37:BA"
   rfcomm_channel: 1
@@ -31,7 +31,8 @@ movement:
 dispenser:
   enabled: false
   mock: true
-  cone_capacity: 4
+  # Positive count, or 0/null for unlimited drops.
+  cone_capacity: 0
   motor_driver: "cytron_mdd10a"
   dir_pin: null
   pwm_pin: null
@@ -39,12 +40,28 @@ dispenser:
   motor_duty_percent: 60
   motor_pwm_hz: 20000
   motor_timeout_sec: 3.0
+  # Gear spin length for one cone. Servo catch timing is under servo: below.
   drop_duration_sec: 1.5
   reverse_duration_sec: 0.5
   home_duration_sec: 1.5
   limit_switches_enabled: false
   home_switch_pin: null
   end_switch_pin: null
+  # PCA9685 catch finger on Jetson header I2C (pins 3/5 = bus 7). Servo needs its own V+.
+  servo:
+    enabled: false
+    bus: 7
+    address: 0x40
+    channel: 0
+    freq_hz: 50
+    # ~130° resting pose (500 µs=0°, 2500 µs=180° → 1944 µs).
+    hold_pulse_us: 1944
+    # ~180° tip/dispense pose.
+    release_pulse_us: 2500
+    # 0 = open servo and start Cytron gear together.
+    release_lead_sec: 0.0
+    # After the gear stops, wait this long before returning the servo to hold.
+    hold_after_motor_sec: 0.1
 
 camera:
   width: 640

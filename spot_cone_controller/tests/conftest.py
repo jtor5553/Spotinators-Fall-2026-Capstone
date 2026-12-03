@@ -15,10 +15,16 @@ def make_controller(tmp_path, dispenser_enabled=True):
     config["controller"]["mock"] = True
     config["dispenser"]["enabled"] = dispenser_enabled
     config["dispenser"]["mock"] = True
+    # Keep a finite stack in unit tests (lab config may use unlimited).
+    config["dispenser"]["cone_capacity"] = 4
     # Unit tests must not claim the Jetson DIR/PWM lines from config.yaml.
     config["dispenser"]["dir_pin"] = None
     config["dispenser"]["pwm_pin"] = None
     config["dispenser"]["dir_line"] = None
+    # Keep PCA9685 hardware out of unit tests unless a test opts in.
+    servo = dict(config["dispenser"].get("servo") or {})
+    servo["enabled"] = False
+    config["dispenser"]["servo"] = servo
     config["logging"]["to_console"] = False
     config["logging"]["directory"] = str(tmp_path)
     config["_paths"]["operator"] = str(Path(tmp_path) / "operator.yaml")

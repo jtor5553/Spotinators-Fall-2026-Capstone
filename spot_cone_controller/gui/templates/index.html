@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Spot Cone Placement System</title>
-  <link rel="stylesheet" href="/static/style.css?v=6">
+  <link rel="stylesheet" href="/static/style.css?v=10">
 </head>
 
 <body>
@@ -160,21 +160,8 @@
           </span>
         </div>
         <div class="dispenser-body">
-          <div class="cone-status-block">
-            <span class="cone-status-label">Cones remaining</span>
-            <strong id="cone-count" class="cone-count-display">4</strong>
-          </div>
-          <div class="row dispenser-row">
-            <button id="cone-minus" class="secondary" type="button" aria-label="Decrease cones">-</button>
-            <button id="cone-reset" class="secondary" type="button">Reset to 4</button>
-            <button id="cone-plus" class="secondary" type="button" aria-label="Increase cones">+</button>
-          </div>
-          <button id="drop-cone" class="action" type="button">Hold to drop cone</button>
+          <button id="drop-cone" class="action" type="button" title="Hold to drop cone" aria-label="Hold to drop cone">DROP</button>
           <p class="fine" id="drop-progress"></p>
-          <div class="row dispenser-row">
-            <button id="cone-reverse" class="secondary" type="button">Reverse 0.5s</button>
-            <button id="cone-home" class="secondary" type="button">Home</button>
-          </div>
         </div>
       </article>
 
@@ -227,7 +214,7 @@
                 </tr>
                 <tr>
                   <th>A</th>
-                  <td>Hold for half a second to drop one cone.</td>
+                  <td>Hold briefly (~0.25s) to drop one cone.</td>
                 </tr>
                 <tr>
                   <th>Start</th>
@@ -247,7 +234,7 @@
       </details>
     </section>
   </main>
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=10"></script>
   <script>
     (function () {
       var menuToggle = document.getElementById("menu-toggle");

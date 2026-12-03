@@ -108,8 +108,11 @@ def create_app(controller):
 
     @app.post("/api/cone/hold")
     async def cone_hold(payload: dict):
-        controller.set_gui_drop_hold(bool(payload.get("pressed", False)))
-        return _result((True, "hold updated"))
+        return _result(controller.set_gui_drop_hold(bool(payload.get("pressed", False))))
+
+    @app.post("/api/cone/drop")
+    def cone_drop():
+        return _result(controller.request_drop())
 
     @app.post("/api/cone/adjust")
     async def cone_adjust(payload: dict):
